@@ -51,6 +51,12 @@ class Channel extends \Swoole\Coroutine\Channel implements ChannelInterface
         return $this->length();
     }
 
+    /**
+     * The channel is available as long as it is not closed.
+     *
+     * It is determined by the closing state only, so it won't be affected by
+     * the stale errCode left by a previous failed operation.
+     */
     public function isAvailable(): bool
     {
         return ! $this->isClosing();
@@ -82,11 +88,23 @@ class Channel extends \Swoole\Coroutine\Channel implements ChannelInterface
         throw new RuntimeException('Not supported.');
     }
 
+    /**
+     * Only meaningful immediately after push() or pop() returns false.
+     *
+     * Newer Swoole versions do not reset errCode on success, so checking this
+     * after a successful operation may read the error code of a previous one.
+     */
     public function isClosing(): bool
     {
         return $this->closed || $this->errCode === SWOOLE_CHANNEL_CLOSED;
     }
 
+    /**
+     * Only meaningful immediately after push() or pop() returns false.
+     *
+     * Newer Swoole versions do not reset errCode on success, so checking this
+     * after a successful operation may read the error code of a previous one.
+     */
     public function isTimeout(): bool
     {
         return ! $this->closed && $this->errCode === SWOOLE_CHANNEL_TIMEOUT;
