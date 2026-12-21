@@ -130,14 +130,10 @@ class SafeSocket implements SocketInterface
             try {
                 while (true) {
                     $data = $this->channel->pop(-1);
-                    // Only check the channel state immediately after a failed pop,
-                    // since a successful pop does not reset the stale errCode on newer Swoole versions.
+                    // pop() without timeout only fails when the channel is closed,
+                    // so stop the loop directly instead of checking the stale errCode.
                     if ($data === false) {
-                        if ($this->channel->isClosing()) {
-                            return;
-                        }
-
-                        continue;
+                        return;
                     }
 
                     [$data, $timeout] = $data;
