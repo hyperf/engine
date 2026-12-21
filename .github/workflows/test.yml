@@ -13,8 +13,8 @@ jobs:
     strategy:
       matrix:
         os: [ ubuntu-latest ]
-        php-version: [ '8.4', '8.3', '8.2', '8.1' ]
-        swoole-version: [ 'v6.1.3', 'v6.0.2', 'v5.1.6', 'v5.0.3', 'master' ]
+        php-version: [ '8.5', '8.4', '8.3', '8.2', '8.1' ]
+        swoole-version: [ 'v6.3.2', 'v6.2.7', 'v6.1.3', 'v6.0.2', 'v5.1.6', 'v5.0.3', 'master' ]
         exclude:
           - php-version: '8.3'
             swoole-version: 'v5.0.3'
@@ -22,6 +22,23 @@ jobs:
             swoole-version: 'v5.0.3'
           - php-version: '8.4'
             swoole-version: 'v5.1.6'
+          # Swoole 5.x supports PHP <= 8.3
+          - php-version: '8.5'
+            swoole-version: 'v5.0.3'
+          - php-version: '8.5'
+            swoole-version: 'v5.1.6'
+          # Swoole 6.0.x and 6.1.x support PHP <= 8.4
+          - php-version: '8.5'
+            swoole-version: 'v6.0.2'
+          - php-version: '8.5'
+            swoole-version: 'v6.1.3'
+          # Swoole 6.2.x and later (including master) support PHP >= 8.2
+          - php-version: '8.1'
+            swoole-version: 'v6.2.7'
+          - php-version: '8.1'
+            swoole-version: 'v6.3.2'
+          - php-version: '8.1'
+            swoole-version: 'master'
       max-parallel: 16
       fail-fast: false
     env:
@@ -56,18 +73,19 @@ jobs:
         run: composer install -o
       - name: Build Docker
         run: |
-          if [ v${{ matrix.php-version }} = 'v8.3' ] || [ v${{ matrix.php-version }} = 'v8.4' ];
-          then
-            docker build . -t swoole:latest --build-arg PHP_VERSION=${{ matrix.php-version }} --build-arg ALPINE_VERSION=vedge
-          else
-            docker build . -t swoole:latest --build-arg PHP_VERSION=${{ matrix.php-version }} --build-arg ALPINE_VERSION=v3.18
-          fi
+          case "${{ matrix.php-version }}" in
+            8.3|8.4|8.5) ALPINE_VERSION=v3.25 ;;
+            8.2) ALPINE_VERSION=v3.22 ;;
+            *) ALPINE_VERSION=v3.18 ;;
+          esac
+          docker build . -t swoole:latest --build-arg PHP_VERSION=${{ matrix.php-version }} --build-arg ALPINE_VERSION=${ALPINE_VERSION}
       - name: Run Server
         run: |
-          docker run --entrypoint php -p 9501:9501 -d swoole:latest examples/http_server.php
-          docker run --entrypoint php -p 9502:9502 -d swoole:latest examples/tcp_packet_server.php
-          docker run --entrypoint php -p 9503:9503 -d swoole:latest examples/websocket_server.php
-          docker run --entrypoint php -p 9505:9505 -d swoole:latest examples/http_server_v2.php
+          nohup php examples/http_server.php > /tmp/http_server.log 2>&1 &
+          nohup php examples/tcp_packet_server.php > /tmp/tcp_packet_server.log 2>&1 &
+          nohup php examples/websocket_server.php > /tmp/websocket_server.log 2>&1 &
+          nohup php examples/http_server_v2.php > /tmp/http_server_v2.log 2>&1 &
+          sleep 2
       - name: Run Test Cases
         run: |
           vendor/bin/php-cs-fixer fix --dry-run

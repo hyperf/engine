@@ -47,10 +47,10 @@ $callback = function () {
 
                 $response = new Response();
                 if (! empty($json['id'])) {
-                    $response->setCookie(new Cookie('id', $json['id']));
+                    $response = $response->withCookie(new Cookie('id', $json['id']));
                 }
                 if (! empty($json['id2'])) {
-                    $response->setCookie(new Cookie('id2', $json['id2']));
+                    $response = $response->withCookie(new Cookie('id2', $json['id2']));
                 }
 
                 return $response->withBody(new Stream(Json::encode($cookies)));
