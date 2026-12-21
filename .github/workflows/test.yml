@@ -72,9 +72,11 @@ jobs:
       - name: Setup Packages
         run: composer install -o
       - name: Build Docker
+        # hyperf/hyperf does not provide PHP 8.5 images yet.
+        if: matrix.php-version != '8.5'
         run: |
           case "${{ matrix.php-version }}" in
-            8.3|8.4|8.5) ALPINE_VERSION=v3.25 ;;
+            8.3|8.4) ALPINE_VERSION=v3.24 ;;
             8.2) ALPINE_VERSION=v3.22 ;;
             *) ALPINE_VERSION=v3.18 ;;
           esac
